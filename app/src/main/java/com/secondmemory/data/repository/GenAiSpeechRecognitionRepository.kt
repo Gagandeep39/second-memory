@@ -4,6 +4,7 @@ import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.common.audio.AudioSource
 import com.google.mlkit.genai.speechrecognition.SpeechRecognition
+import com.google.mlkit.genai.speechrecognition.SpeechRecognizer
 import com.google.mlkit.genai.speechrecognition.SpeechRecognizerOptions
 import com.google.mlkit.genai.speechrecognition.SpeechRecognizerResponse
 import com.secondmemory.domain.repository.SpeechRecognitionRepository
@@ -16,17 +17,19 @@ import java.util.Locale
  * Speech-recognition repository backed by Google ML Kit GenAI Speech Recognition.
  */
 class GenAiSpeechRecognitionRepository : SpeechRecognitionRepository {
-    private val speechRecognizer = SpeechRecognition.getClient(
-        SpeechRecognizerOptions.Builder().apply {
-            locale = Locale.US
-            preferredMode = SpeechRecognizerOptions.Mode.MODE_BASIC
-        }.build(),
-    )
+    private var speechRecognizer: SpeechRecognizer? = null
 
     override fun recognize(): Flow<SpeechRecognitionUpdate> = flow {
-        when (speechRecognizer.checkStatus()) {
+        val recognizer = speechRecognizer ?: SpeechRecognition.getClient(
+            SpeechRecognizerOptions.Builder().apply {
+                locale = Locale.US
+                preferredMode = SpeechRecognizerOptions.Mode.MODE_BASIC
+            }.build(),
+        ).also { speechRecognizer = it }
+
+        when (recognizer.checkStatus()) {
             FeatureStatus.DOWNLOADABLE -> {
-                speechRecognizer.download().collect { status ->
+                recognizer.download().collect { status ->
                     when (status) {
                         is DownloadStatus.DownloadProgress ->
                             emit(SpeechRecognitionUpdate.Status("Downloading speech model..."))
@@ -47,7 +50,7 @@ class GenAiSpeechRecognitionRepository : SpeechRecognitionRepository {
             audioSource = AudioSource.fromMic()
         }.build()
 
-        speechRecognizer.startRecognition(request).collect { response ->
+        recognizer.startRecognition(request).collect { response ->
             when (response) {
                 is SpeechRecognizerResponse.PartialTextResponse ->
                     emit(SpeechRecognitionUpdate.Transcript(response.text, isFinal = false))
@@ -61,10 +64,11 @@ class GenAiSpeechRecognitionRepository : SpeechRecognitionRepository {
     }
 
     override suspend fun stop() {
-        speechRecognizer.stopRecognition()
+        speechRecognizer?.stopRecognition()
     }
 
     override fun close() {
-        speechRecognizer.close()
+        speechRecognizer?.close()
+        speechRecognizer = null
     }
 }
