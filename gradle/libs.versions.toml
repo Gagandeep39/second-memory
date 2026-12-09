@@ -1,5 +1,5 @@
 [versions]
-agp = "9.5.3"
+agp = "9.4.0"
 coreKtx = "1.19.1"
 genaiSpeechRecognition = "1.0.0-beta1"
 genaiPrompt = "1.0.0"
