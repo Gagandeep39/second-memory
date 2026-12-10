@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 14.0
+
+- Switched to local LLM
+- Library Updates
+- Crash fixes
+
 ## 13.0
 
 - Replaced Android speech recognition with Google ML Kit GenAI Speech Recognition for on-device transcription
