@@ -59,6 +59,7 @@ class GenAiSpeechRecognitionRepository : SpeechRecognitionRepository {
                 is SpeechRecognizerResponse.ErrorResponse -> throw response.e
                 is SpeechRecognizerResponse.CompletedResponse ->
                     emit(SpeechRecognitionUpdate.Status("Done."))
+                else -> Unit
             }
         }
     }
