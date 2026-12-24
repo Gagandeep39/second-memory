@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -105,6 +106,36 @@ class DataStoreSettingsRepository(
         )
     }
 
+    override suspend fun setDailyReminderEnabled(enabled: Boolean) {
+        context.appSettingsStore.edit { prefs ->
+            prefs[Keys.DAILY_REMINDER_ENABLED] = enabled
+        }
+        operationLogRepository.appendLog(
+            category = "SETTINGS",
+            action = "Daily reminder toggled",
+            status = "SUCCESS",
+            details = "enabled=$enabled",
+            source = "DataStoreSettingsRepository",
+        )
+    }
+
+    override suspend fun setDailyReminderTime(hour: Int, minute: Int) {
+        // Clamp to valid 24-hour clock bounds to prevent invalid LocalDateTime scheduling values.
+        val safeHour = hour.coerceIn(0, 23)
+        val safeMinute = minute.coerceIn(0, 59)
+        context.appSettingsStore.edit { prefs ->
+            prefs[Keys.DAILY_REMINDER_HOUR] = safeHour
+            prefs[Keys.DAILY_REMINDER_MINUTE] = safeMinute
+        }
+        operationLogRepository.appendLog(
+            category = "SETTINGS",
+            action = "Daily reminder time updated",
+            status = "SUCCESS",
+            details = String.format(java.util.Locale.US, "%02d:%02d", safeHour, safeMinute),
+            source = "DataStoreSettingsRepository",
+        )
+    }
+
     override suspend fun setAiConfig(
         provider: AIProvider,
         baseUrl: String,
@@ -164,6 +195,12 @@ class DataStoreSettingsRepository(
             aiModel = this[Keys.AI_MODEL] ?: (""),
             customPrompt = this[Keys.CUSTOM_PROMPT] ?: DEFAULT_PROMPT,
             notificationsEnabled = this[Keys.NOTIFICATIONS_ENABLED] ?: false,
+            dailyReminderEnabled = this[Keys.DAILY_REMINDER_ENABLED]
+                ?: AppSettings.DEFAULT_DAILY_REMINDER_ENABLED,
+            dailyReminderHour = (this[Keys.DAILY_REMINDER_HOUR]
+                ?: AppSettings.DEFAULT_DAILY_REMINDER_HOUR).coerceIn(0, 23),
+            dailyReminderMinute = (this[Keys.DAILY_REMINDER_MINUTE]
+                ?: AppSettings.DEFAULT_DAILY_REMINDER_MINUTE).coerceIn(0, 59),
             syncState = syncMetadata.state,
             lastSyncAtMillis = syncMetadata.lastSyncAtMillis,
             lastSyncMessage = syncMetadata.lastSyncMessage,
@@ -179,6 +216,9 @@ class DataStoreSettingsRepository(
         val CONNECTED_GOOGLE_ACCOUNT_EMAIL = stringPreferencesKey("connected_google_account_email")
         val CLOUD_SUMMARY_ENABLED = booleanPreferencesKey("cloud_summary_enabled")
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
+        val DAILY_REMINDER_ENABLED = booleanPreferencesKey("daily_reminder_enabled")
+        val DAILY_REMINDER_HOUR = intPreferencesKey("daily_reminder_hour")
+        val DAILY_REMINDER_MINUTE = intPreferencesKey("daily_reminder_minute")
 
         val AI_PROVIDER = stringPreferencesKey("ai_provider")
         val AI_BASE_URL = stringPreferencesKey("ai_base_url")

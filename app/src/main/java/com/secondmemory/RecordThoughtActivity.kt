@@ -1,5 +1,6 @@
 package com.secondmemory
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,6 +17,7 @@ import com.secondmemory.ui.screen.record.RecordThoughtScreen
 import com.secondmemory.ui.screen.record.SpeechRecognitionViewModel
 import com.secondmemory.ui.screen.record.SpeechRecognitionViewModelFactory
 import com.secondmemory.ui.theme.SecondMemoryTheme
+import com.secondmemory.util.NotificationHelper
 
 /**
  * Dedicated activity for recording a thought without app-level navigation chrome.
@@ -31,6 +33,7 @@ class RecordThoughtActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        NotificationHelper(this).dismissNotificationFromIntent(intent)
         enableEdgeToEdge()
         setContent {
             SecondMemoryTheme {
@@ -48,5 +51,11 @@ class RecordThoughtActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        NotificationHelper(this).dismissNotificationFromIntent(intent)
     }
 }

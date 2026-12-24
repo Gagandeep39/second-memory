@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+- Added daily evening reminder notification (default around 9:00 PM) with **Record** and **Reflect** actions, customizable time in Settings (Material 3 clock/keyboard time picker), offline WorkManager scheduling, and a 3-hour thought recency guard
+
 ## 14.0
 
 - Switched to local LLM

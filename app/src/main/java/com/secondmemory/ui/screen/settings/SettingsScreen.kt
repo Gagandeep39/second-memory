@@ -6,8 +6,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import android.text.format.DateFormat
 import android.util.Base64
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.credentials.CredentialManager
@@ -73,6 +75,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TimeInput
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDialog
+import androidx.compose.material3.TimePickerDialogDefaults
+import androidx.compose.material3.TimePickerDisplayMode
+import androidx.compose.material3.rememberTimePickerState
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -128,6 +136,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * Screen that exposes persisted app-level feature toggles and sync controls.
@@ -155,7 +166,10 @@ fun SettingsScreen(
             lastSyncAtMillis = null,
             lastSyncMessage = null,
             driveFolderId = null,
-            notificationsEnabled = false
+            notificationsEnabled = false,
+            dailyReminderEnabled = AppSettings.DEFAULT_DAILY_REMINDER_ENABLED,
+            dailyReminderHour = AppSettings.DEFAULT_DAILY_REMINDER_HOUR,
+            dailyReminderMinute = AppSettings.DEFAULT_DAILY_REMINDER_MINUTE,
         )
     )
 
@@ -451,6 +465,8 @@ fun SettingsScreen(
             }
 
             // --- Notifications Section ---
+            var showReminderTimePicker by remember { mutableStateOf(false) }
+
             SettingsSection(
                 title = "Notifications",
                 description = "Manage alerts and system permissions",
@@ -469,6 +485,82 @@ fun SettingsScreen(
                     onToggle = { enabled ->
                         scope.launch {
                             settingsRepository.setNotificationsEnabled(enabled)
+                            BackgroundWorkScheduler.scheduleRecurringWork(context)
+                        }
+                    }
+                )
+
+                AnimatedVisibility(
+                    visible = settings.notificationsEnabled,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically()
+                ) {
+                    Column {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+
+                        SettingToggleItem(
+                            title = "Daily Reminder",
+                            description = "Prompt to record thoughts or reflect each day",
+                            checked = settings.dailyReminderEnabled,
+                            onCheckedChange = { enabled ->
+                                scope.launch {
+                                    settingsRepository.setDailyReminderEnabled(enabled)
+                                    BackgroundWorkScheduler.scheduleRecurringWork(context)
+                                }
+                            }
+                        )
+
+                        AnimatedVisibility(
+                            visible = settings.dailyReminderEnabled,
+                            enter = fadeIn() + expandVertically(),
+                            exit = fadeOut() + shrinkVertically()
+                        ) {
+                            val is24Hour = DateFormat.is24HourFormat(context)
+                            val formattedTime = formatReminderTime(
+                                hour = settings.dailyReminderHour,
+                                minute = settings.dailyReminderMinute,
+                                is24Hour = is24Hour,
+                            )
+                            Column {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    thickness = 0.5.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant
+                                )
+
+                                ListItem(
+                                    headlineContent = { Text("Reminder Time") },
+                                    supportingContent = { Text("Around $formattedTime") },
+                                    trailingContent = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Schedule,
+                                            contentDescription = "Select reminder time",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    },
+                                    modifier = Modifier.clickable { showReminderTimePicker = true },
+                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (showReminderTimePicker) {
+                ReminderTimePickerDialog(
+                    initialHour = settings.dailyReminderHour,
+                    initialMinute = settings.dailyReminderMinute,
+                    onDismiss = { showReminderTimePicker = false },
+                    onConfirm = { hour, minute ->
+                        showReminderTimePicker = false
+                        scope.launch {
+                            settingsRepository.setDailyReminderTime(hour, minute)
+                            BackgroundWorkScheduler.scheduleRecurringWork(context)
                         }
                     }
                 )
@@ -1112,6 +1204,69 @@ private fun NotificationSettingItem(
             }
         )
     }
+}
+
+/**
+ * Material 3 time picker dialog supporting both circular clock dial and keyboard input modes.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReminderTimePickerDialog(
+    initialHour: Int,
+    initialMinute: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (hour: Int, minute: Int) -> Unit,
+) {
+    val context = LocalContext.current
+    val is24Hour = DateFormat.is24HourFormat(context)
+    val timePickerState = rememberTimePickerState(
+        initialHour = initialHour,
+        initialMinute = initialMinute,
+        is24Hour = is24Hour,
+    )
+    var displayMode by remember { mutableStateOf(TimePickerDisplayMode.Picker) }
+
+    TimePickerDialog(
+        onDismissRequest = onDismiss,
+        title = { TimePickerDialogDefaults.Title(displayMode = displayMode) },
+        modeToggleButton = {
+            TimePickerDialogDefaults.DisplayModeToggle(
+                onDisplayModeChange = {
+                    displayMode = if (displayMode == TimePickerDisplayMode.Picker) {
+                        TimePickerDisplayMode.Input
+                    } else {
+                        TimePickerDisplayMode.Picker
+                    }
+                },
+                displayMode = displayMode,
+            )
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(timePickerState.hour, timePickerState.minute) }) {
+                Text("OK")
+            }
+        },
+    ) {
+        if (displayMode == TimePickerDisplayMode.Picker) {
+            TimePicker(state = timePickerState)
+        } else {
+            TimeInput(state = timePickerState)
+        }
+    }
+}
+
+/**
+ * Formats a 24-hour local hour and minute according to the device's 12-hour or 24-hour preference.
+ */
+private fun formatReminderTime(hour: Int, minute: Int, is24Hour: Boolean): String {
+    val time = LocalTime.of(hour.coerceIn(0, 23), minute.coerceIn(0, 59))
+    val pattern = if (is24Hour) "HH:mm" else "h:mm a"
+    return time.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
 }
 
 /**

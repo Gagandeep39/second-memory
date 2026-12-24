@@ -14,8 +14,20 @@ data class AppSettings(
     val aiModel: String,
     val customPrompt: String,
     val notificationsEnabled: Boolean,
+    val dailyReminderEnabled: Boolean = DEFAULT_DAILY_REMINDER_ENABLED,
+    val dailyReminderHour: Int = DEFAULT_DAILY_REMINDER_HOUR,
+    val dailyReminderMinute: Int = DEFAULT_DAILY_REMINDER_MINUTE,
     val syncState: SyncState,
     val lastSyncAtMillis: Long?,
     val lastSyncMessage: String?,
     val driveFolderId: String?,
-)
+) {
+    /**
+     * Default preference values used when no persisted value exists yet.
+     */
+    companion object {
+        const val DEFAULT_DAILY_REMINDER_ENABLED = true
+        const val DEFAULT_DAILY_REMINDER_HOUR = 21
+        const val DEFAULT_DAILY_REMINDER_MINUTE = 0
+    }
+}

@@ -55,6 +55,16 @@ interface SettingsRepository {
     suspend fun setNotificationsEnabled(enabled: Boolean)
 
     /**
+     * Enables or disables the daily evening reminder notification.
+     */
+    suspend fun setDailyReminderEnabled(enabled: Boolean)
+
+    /**
+     * Persists the preferred local time (24-hour clock) for the daily reminder notification.
+     */
+    suspend fun setDailyReminderTime(hour: Int, minute: Int)
+
+    /**
      * Streams the current sync metadata and subsequent updates.
      */
     fun observeSyncMetadata(): Flow<SyncMetadata>

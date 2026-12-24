@@ -1,5 +1,6 @@
 package com.secondmemory
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -15,7 +16,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -24,7 +29,6 @@ import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.compose.runtime.LaunchedEffect
 import com.secondmemory.background.BackgroundWorkScheduler
 import com.secondmemory.data.drive.GoogleDriveSyncClient
 import com.secondmemory.data.llm.DefaultLlmSummaryClient
@@ -46,25 +50,48 @@ import com.secondmemory.util.ensureAppDataDirectories
  * Main Android activity that hosts the Compose app shell.
  */
 class MainActivity : ComponentActivity() {
+    private var openHomeRequestCount by mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         NotificationHelper(this).createNotificationChannels()
+        handleIncomingIntent(intent)
         BackgroundWorkScheduler.scheduleRecurringWork(this)
         enableEdgeToEdge()
         setContent {
             SecondMemoryTheme {
-                SecondMemoryApp()
+                SecondMemoryApp(openHomeRequestKey = openHomeRequestCount)
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    /**
+     * Dismisses any originating reminder notification and triggers home navigation when requested.
+     */
+    private fun handleIncomingIntent(intent: Intent?) {
+        NotificationHelper(this).dismissNotificationFromIntent(intent)
+        if (intent?.getBooleanExtra(NotificationHelper.EXTRA_OPEN_HOME, false) == true) {
+            intent.removeExtra(NotificationHelper.EXTRA_OPEN_HOME)
+            openHomeRequestCount += 1
         }
     }
 }
 
 /**
  * Root composable that configures adaptive top-level navigation and dependencies.
+ *
+ * @param openHomeRequestKey Monotonically increasing trigger used to return to [AppDestination.RawThoughts]
+ * when launched via a notification action such as Reflect.
  */
 @PreviewScreenSizes
 @Composable
-fun SecondMemoryApp() {
+fun SecondMemoryApp(openHomeRequestKey: Int = 0) {
     val context = LocalContext.current
     remember(context) { ensureAppDataDirectories(context) }
     val thoughtRepository = remember(context) {
@@ -98,6 +125,19 @@ fun SecondMemoryApp() {
     LaunchedEffect(Unit) {
         // Resets sync status if its in progress
         syncRepository.resetSyncStatus()
+    }
+
+    // Navigate back to Home (RawThoughts) when Reflect notification action targets an active MainActivity.
+    LaunchedEffect(openHomeRequestKey) {
+        if (openHomeRequestKey > 0) {
+            navController.navigate(AppDestination.RawThoughts.route) {
+                popUpTo(navController.graph.startDestinationId) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
     }
 
     NavigationSuiteScaffold(

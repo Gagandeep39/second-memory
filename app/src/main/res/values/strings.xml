@@ -13,4 +13,8 @@
     <string name="notification_permission_description">To stay updated with sync status, please enable notifications in system settings.</string>
     <string name="notification_permission_open_settings">Open Settings</string>
     <string name="notification_permission_cancel">Not Now</string>
+    <string name="daily_reminder_notification_title">Evening check-in</string>
+    <string name="daily_reminder_notification_body">How was your day? Record a quick thought or reflect on your day.</string>
+    <string name="daily_reminder_action_record">Record</string>
+    <string name="daily_reminder_action_reflect">Reflect</string>
 </resources>

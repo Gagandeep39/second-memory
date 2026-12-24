@@ -5,13 +5,12 @@ This file now tracks only remaining work. Completed phases are removed when fini
 ## Backlog
 
 1. Add option to download the markdown files
-2. Add notification reminders to record thoughts at a specific time of the day - 9pm for example. This can be customizable in settings. Clicking opens record thought screen
-3. Add notification at morning 9 to show summary of yesterday's thoughts. This can also be customizable in settings. Clicking opens the specific markdown file
-4.  Replace timestampMills to timestamp in json file
-5.  Weekly view must have an option for custom prompt
-6.  Revisit if Calendar FAB is needed (Calendar on top already does the job)
-7.  Revisit if Summarize button must always be there or removed after genrating summary of the day
-8.  Investiate if sync factors in deleted files in drive and handles properly
+2. Add notification at morning 9 to show summary of yesterday's thoughts. This can also be customizable in settings. Clicking opens the specific markdown file
+3. Replace timestampMills to timestamp in json file
+4. Weekly view must have an option for custom prompt
+5. Revisit if Calendar FAB is needed (Calendar on top already does the job)
+6. Revisit if Summarize button must always be there or removed after genrating summary of the day
+7. Investiate if sync factors in deleted files in drive and handles properly
 
 ---
 
