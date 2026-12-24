@@ -26,7 +26,7 @@ The application includes the following features:
    - Cloud summaries toggle (visible only when Gemini key exists)
    - Custom prompt editor for daily summaries
    - LLM provider/model/base URL selection
-   - Notification toggle
+   - Master notification toggle with Sync Conflict Alerts and Daily Reminder sub-toggles, plus reminder time picker (default around 9:00 PM)
 - Gemini-powered summary generation from raw JSON via Daily or Weekly View actions:
    - Summarize for today/this week
    - Summarize for a selected date/week (via calendar)
@@ -36,7 +36,8 @@ The application includes the following features:
    - Periodic Drive sync
    - Nightly daily summary regeneration (targets previous day)
    - Weekly summary job (Sunday 18:00, summarizes Monday–Sunday)
-   - Shared network constraints and exponential backoff
+   - Daily evening reminder notification (offline-capable, with Record/Reflect actions and 3-hour recency guard)
+   - Shared network constraints (sync/summaries) and exponential backoff
 - Operation log history screen (from Settings) to audit sync, work, and settings events and stores 1000 log entries
 
 
@@ -138,10 +139,11 @@ Work scheduling:
 Workers:
 1. Drive sync worker: [app/src/main/java/com/secondmemory/background/DriveSyncWorker.kt](app/src/main/java/com/secondmemory/background/DriveSyncWorker.kt)
 2. Daily summary worker: [app/src/main/java/com/secondmemory/background/DailySummaryWorker.kt](app/src/main/java/com/secondmemory/background/DailySummaryWorker.kt)
-3. Retry classifier: [app/src/main/java/com/secondmemory/background/WorkRetryPolicy.kt](app/src/main/java/com/secondmemory/background/WorkRetryPolicy.kt)
+3. Daily reminder worker: [app/src/main/java/com/secondmemory/background/DailyReminderWorker.kt](app/src/main/java/com/secondmemory/background/DailyReminderWorker.kt)
+4. Retry classifier: [app/src/main/java/com/secondmemory/background/WorkRetryPolicy.kt](app/src/main/java/com/secondmemory/background/WorkRetryPolicy.kt)
 
 Registration point:
-1. Scheduled during app startup in [app/src/main/java/com/secondmemory/MainActivity.kt](app/src/main/java/com/secondmemory/MainActivity.kt)
+1. Scheduled during app startup in [app/src/main/java/com/secondmemory/MainActivity.kt](app/src/main/java/com/secondmemory/MainActivity.kt) and on settings changes
 
 
 Job definitions:
@@ -159,8 +161,12 @@ Job definitions:
    - Unique name: `weekly_summary_job`
    - Runs every Sunday at 18:00
    - Summarizes data from Monday to Sunday of the same week
+4. Daily Evening Reminder
+   - Unique name: `daily_evening_reminder`
+   - Repeat interval: every 24 hours, aligned to preferred local time (default 21:00)
+   - Offline-capable (no network constraint); skips firing if a thought was recorded within the last 3 hours
 
-Shared WorkManager policy:
+Shared WorkManager policy (sync and summary jobs):
 1. Network constraint: connected network required.
 2. Backoff policy: exponential.
 3. Retry base delay: 30 seconds.
@@ -206,7 +212,7 @@ Settings:
 1. Sync toggle.
 2. Gemini key save/test.
 3. Conditional cloud summary toggle.
-4. Notification toggle.
+4. Master notification toggle, Sync Conflict Alerts and Daily Reminder sub-toggles, and reminder time selector.
 5. Operation logs entry point and screen.
 6. [app/src/main/java/com/secondmemory/ui/screen/settings/SettingsScreen.kt](app/src/main/java/com/secondmemory/ui/screen/settings/SettingsScreen.kt)
 7. [app/src/main/java/com/secondmemory/ui/screen/settings/OperationLogsScreen.kt](app/src/main/java/com/secondmemory/ui/screen/settings/OperationLogsScreen.kt)
