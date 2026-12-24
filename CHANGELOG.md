@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## 15.0
 
 - Added daily evening reminder notification (default around 9:00 PM) with **Record** and **Reflect** actions, customizable time in Settings (Material 3 clock/keyboard time picker), offline WorkManager scheduling, and a 3-hour thought recency guard
 - Added **Sync Conflict Alerts** sub-toggle under Notifications in Settings (defaulting to ON when notifications are enabled) to independently control Google Drive sync conflict alerts
