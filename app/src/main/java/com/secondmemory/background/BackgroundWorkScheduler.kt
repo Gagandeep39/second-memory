@@ -68,12 +68,13 @@ object BackgroundWorkScheduler {
                 workManager.cancelUniqueWork(WeeklySummaryWorkJob.UNIQUE_NAME)
             }
 
-            // Daily evening reminder notification job (offline-capable)
+            // Daily evening reminder notification job (offline-capable).
+            // CANCEL_AND_REENQUEUE resets lastEnqueueTime/periodCount so updated reminder times take effect immediately.
             val reminderScheduled = settings.notificationsEnabled && settings.dailyReminderEnabled
             if (reminderScheduled) {
                 workManager.enqueueUniquePeriodicWork(
                     DailyReminderWork.UNIQUE_NAME,
-                    ExistingPeriodicWorkPolicy.UPDATE,
+                    ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
                     createDailyReminderRequest(
                         hour = settings.dailyReminderHour,
                         minute = settings.dailyReminderMinute,
@@ -148,14 +149,13 @@ object BackgroundWorkScheduler {
 
     /**
      * Creates the periodic offline-capable request for the daily reminder notification.
-     * No network constraint is attached so reminders fire reliably while offline.
+     * No flex interval is set because WorkManager adds (repeatInterval - flexInterval) to the
+     * first run's initialDelay; no network constraint is attached so reminders work offline.
      */
     private fun createDailyReminderRequest(hour: Int, minute: Int) =
         PeriodicWorkRequestBuilder<DailyReminderWorker>(
             DailyReminderWork.REPEAT_HOURS,
             TimeUnit.HOURS,
-            DailyReminderWork.FLEX_MINUTES,
-            TimeUnit.MINUTES,
         )
             .setInitialDelay(
                 nextDailyReminderDelayMillis(hour = hour, minute = minute),
@@ -260,7 +260,6 @@ object BackgroundWorkScheduler {
     internal object DailyReminderWork {
         const val UNIQUE_NAME = "daily_evening_reminder"
         const val REPEAT_HOURS = 24L
-        const val FLEX_MINUTES = 30L
         const val RECENCY_WINDOW_HOURS = 3L
     }
 

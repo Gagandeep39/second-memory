@@ -163,7 +163,7 @@ Job definitions:
    - Summarizes data from Monday to Sunday of the same week
 4. Daily Evening Reminder
    - Unique name: `daily_evening_reminder`
-   - Repeat interval: every 24 hours (30-minute flex window), aligned to preferred local time (default 21:00)
+   - Repeat interval: every 24 hours, aligned to preferred local time (default 21:00)
    - Offline-capable (no network constraint); skips firing if a thought was recorded within the last 3 hours
 
 Shared WorkManager policy (sync and summary jobs):
