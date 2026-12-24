@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import com.secondmemory.MainActivity
 import com.secondmemory.R
 import com.secondmemory.RecordThoughtActivity
+import com.secondmemory.domain.model.AppSettings
 
 /**
  * Helper class to manage notification channels and sending notifications.
@@ -46,6 +47,22 @@ class NotificationHelper(private val context: Context) {
         private const val REQUEST_CODE_DAILY_REMINDER_CONTENT = 2001
         private const val REQUEST_CODE_DAILY_REMINDER_RECORD = 2002
         private const val REQUEST_CODE_DAILY_REMINDER_REFLECT = 2003
+
+        /**
+         * Returns true when both the master notifications switch and sync conflict alerts
+         * are enabled in [settings].
+         */
+        internal fun shouldShowSyncConflictNotification(settings: AppSettings): Boolean {
+            return settings.notificationsEnabled && settings.syncConflictNotificationsEnabled
+        }
+
+        /**
+         * Returns true when both the master notifications switch and daily reminders
+         * are enabled in [settings].
+         */
+        internal fun shouldShowDailyReminderNotification(settings: AppSettings): Boolean {
+            return settings.notificationsEnabled && settings.dailyReminderEnabled
+        }
     }
 
     /**
@@ -84,10 +101,12 @@ class NotificationHelper(private val context: Context) {
     }
 
     /**
-     * Shows a notification when a Google Drive sync conflict is detected.
+     * Shows a notification when a Google Drive sync conflict is detected, if both the
+     * master notifications switch and sync conflict alerts are enabled.
      */
     suspend fun showSyncConflictNotification() {
-        if (!settingsRepository.currentSettings().notificationsEnabled || !hasNotificationPermission()) {
+        val settings = settingsRepository.currentSettings()
+        if (!shouldShowSyncConflictNotification(settings) || !hasNotificationPermission()) {
             return
         }
         createNotificationChannels()
@@ -125,7 +144,7 @@ class NotificationHelper(private val context: Context) {
      */
     suspend fun showDailyReminderNotification(): Boolean {
         val settings = settingsRepository.currentSettings()
-        if (!settings.notificationsEnabled || !settings.dailyReminderEnabled) {
+        if (!shouldShowDailyReminderNotification(settings)) {
             return false
         }
         if (!hasNotificationPermission()) {

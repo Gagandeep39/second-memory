@@ -167,6 +167,7 @@ fun SettingsScreen(
             lastSyncMessage = null,
             driveFolderId = null,
             notificationsEnabled = false,
+            syncConflictNotificationsEnabled = AppSettings.DEFAULT_SYNC_CONFLICT_NOTIFICATIONS_ENABLED,
             dailyReminderEnabled = AppSettings.DEFAULT_DAILY_REMINDER_ENABLED,
             dailyReminderHour = AppSettings.DEFAULT_DAILY_REMINDER_HOUR,
             dailyReminderMinute = AppSettings.DEFAULT_DAILY_REMINDER_MINUTE,
@@ -503,8 +504,25 @@ fun SettingsScreen(
                         )
 
                         SettingToggleItem(
+                            title = "Sync Conflict Alerts",
+                            description = "Alert when a Google Drive sync conflict occurs",
+                            checked = settings.syncConflictNotificationsEnabled,
+                            onCheckedChange = { enabled ->
+                                scope.launch {
+                                    settingsRepository.setSyncConflictNotificationsEnabled(enabled)
+                                }
+                            }
+                        )
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+
+                        SettingToggleItem(
                             title = "Daily Reminder",
-                            description = "Prompt to record thoughts or reflect each day",
+                            description = "Evening nudge to capture or reflect on your thoughts",
                             checked = settings.dailyReminderEnabled,
                             onCheckedChange = { enabled ->
                                 scope.launch {

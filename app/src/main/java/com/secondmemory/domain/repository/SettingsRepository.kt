@@ -55,6 +55,11 @@ interface SettingsRepository {
     suspend fun setNotificationsEnabled(enabled: Boolean)
 
     /**
+     * Enables or disables Google Drive sync conflict alert notifications.
+     */
+    suspend fun setSyncConflictNotificationsEnabled(enabled: Boolean)
+
+    /**
      * Enables or disables the daily evening reminder notification.
      */
     suspend fun setDailyReminderEnabled(enabled: Boolean)

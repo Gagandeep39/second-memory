@@ -26,7 +26,7 @@ The application includes the following features:
    - Cloud summaries toggle (visible only when Gemini key exists)
    - Custom prompt editor for daily summaries
    - LLM provider/model/base URL selection
-   - Notification toggle, daily reminder toggle, and reminder time picker (default around 9:00 PM)
+   - Master notification toggle with Sync Conflict Alerts and Daily Reminder sub-toggles, plus reminder time picker (default around 9:00 PM)
 - Gemini-powered summary generation from raw JSON via Daily or Weekly View actions:
    - Summarize for today/this week
    - Summarize for a selected date/week (via calendar)
@@ -212,7 +212,7 @@ Settings:
 1. Sync toggle.
 2. Gemini key save/test.
 3. Conditional cloud summary toggle.
-4. Notification toggle, daily reminder toggle, and reminder time selector.
+4. Master notification toggle, Sync Conflict Alerts and Daily Reminder sub-toggles, and reminder time selector.
 5. Operation logs entry point and screen.
 6. [app/src/main/java/com/secondmemory/ui/screen/settings/SettingsScreen.kt](app/src/main/java/com/secondmemory/ui/screen/settings/SettingsScreen.kt)
 7. [app/src/main/java/com/secondmemory/ui/screen/settings/OperationLogsScreen.kt](app/src/main/java/com/secondmemory/ui/screen/settings/OperationLogsScreen.kt)

@@ -106,6 +106,19 @@ class DataStoreSettingsRepository(
         )
     }
 
+    override suspend fun setSyncConflictNotificationsEnabled(enabled: Boolean) {
+        context.appSettingsStore.edit { prefs ->
+            prefs[Keys.SYNC_CONFLICT_NOTIFICATIONS_ENABLED] = enabled
+        }
+        operationLogRepository.appendLog(
+            category = "SETTINGS",
+            action = "Sync conflict notifications toggled",
+            status = "SUCCESS",
+            details = "enabled=$enabled",
+            source = "DataStoreSettingsRepository",
+        )
+    }
+
     override suspend fun setDailyReminderEnabled(enabled: Boolean) {
         context.appSettingsStore.edit { prefs ->
             prefs[Keys.DAILY_REMINDER_ENABLED] = enabled
@@ -195,6 +208,8 @@ class DataStoreSettingsRepository(
             aiModel = this[Keys.AI_MODEL] ?: (""),
             customPrompt = this[Keys.CUSTOM_PROMPT] ?: DEFAULT_PROMPT,
             notificationsEnabled = this[Keys.NOTIFICATIONS_ENABLED] ?: false,
+            syncConflictNotificationsEnabled = this[Keys.SYNC_CONFLICT_NOTIFICATIONS_ENABLED]
+                ?: AppSettings.DEFAULT_SYNC_CONFLICT_NOTIFICATIONS_ENABLED,
             dailyReminderEnabled = this[Keys.DAILY_REMINDER_ENABLED]
                 ?: AppSettings.DEFAULT_DAILY_REMINDER_ENABLED,
             dailyReminderHour = (this[Keys.DAILY_REMINDER_HOUR]
@@ -216,6 +231,7 @@ class DataStoreSettingsRepository(
         val CONNECTED_GOOGLE_ACCOUNT_EMAIL = stringPreferencesKey("connected_google_account_email")
         val CLOUD_SUMMARY_ENABLED = booleanPreferencesKey("cloud_summary_enabled")
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
+        val SYNC_CONFLICT_NOTIFICATIONS_ENABLED = booleanPreferencesKey("sync_conflict_notifications_enabled")
         val DAILY_REMINDER_ENABLED = booleanPreferencesKey("daily_reminder_enabled")
         val DAILY_REMINDER_HOUR = intPreferencesKey("daily_reminder_hour")
         val DAILY_REMINDER_MINUTE = intPreferencesKey("daily_reminder_minute")

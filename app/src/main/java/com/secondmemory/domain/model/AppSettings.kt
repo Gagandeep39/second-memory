@@ -14,6 +14,7 @@ data class AppSettings(
     val aiModel: String,
     val customPrompt: String,
     val notificationsEnabled: Boolean,
+    val syncConflictNotificationsEnabled: Boolean = DEFAULT_SYNC_CONFLICT_NOTIFICATIONS_ENABLED,
     val dailyReminderEnabled: Boolean = DEFAULT_DAILY_REMINDER_ENABLED,
     val dailyReminderHour: Int = DEFAULT_DAILY_REMINDER_HOUR,
     val dailyReminderMinute: Int = DEFAULT_DAILY_REMINDER_MINUTE,
@@ -26,6 +27,7 @@ data class AppSettings(
      * Default preference values used when no persisted value exists yet.
      */
     companion object {
+        const val DEFAULT_SYNC_CONFLICT_NOTIFICATIONS_ENABLED = true
         const val DEFAULT_DAILY_REMINDER_ENABLED = true
         const val DEFAULT_DAILY_REMINDER_HOUR = 21
         const val DEFAULT_DAILY_REMINDER_MINUTE = 0
